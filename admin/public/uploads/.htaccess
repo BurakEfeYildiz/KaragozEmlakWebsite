@@ -1,0 +1,27 @@
+# PHP dosyaları çalıştırma engeli - Güvenlik
+<FilesMatch "\.php$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# .htaccess dosyasını gizle
+<FilesMatch "\.htaccess$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Yükleme için izin verilen dosya türleri
+AddType application/octet-stream .exe .dll .bin .hex .class
+
+# Diğer güvenlik ayarları
+<IfModule mod_php5.c>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>

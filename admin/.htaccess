@@ -1,0 +1,21 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /karagoz/admin/
+
+    # Doğrudan dosyalara erişime izin ver
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^ - [L]
+
+    # Doğrudan dizinlere erişime izin ver
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Diğer istekleri index.php'ye yönlendir
+    RewriteRule ^(.*)$ index.php [QSA,L]
+</IfModule>
+
+# Sensitive dosyaların indirilmesini engelle
+<FilesMatch "\.sql$">
+    Order deny,allow
+    Deny from all
+</FilesMatch>

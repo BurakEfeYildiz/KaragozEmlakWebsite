@@ -1,0 +1,30 @@
+# Karagöz Emlak & Dekorasyon - Root .htaccess
+# PHP engine açık tutulması gerekli
+<IfModule mod_php.c>
+    php_flag engine on
+</IfModule>
+
+<IfModule mod_php5.c>
+    php_flag engine on
+</IfModule>
+
+<IfModule mod_php7.c>
+    php_flag engine on
+</IfModule>
+
+# Güvenlik ayarları
+<FilesMatch "\.htaccess$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# Önemli dosyaları koruma
+<FilesMatch "^(config|database|\.env)">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# PHP dosyaları execute edilmesi gerekli
+<FilesMatch "\.php$">
+    Allow from all
+</FilesMatch>

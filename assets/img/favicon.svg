@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Arka plan - yuvarlak -->
+  <circle cx="32" cy="32" r="32" fill="#0066cc"/>
+  
+  <!-- Basitleştirilmiş ev şekli - beyaz -->
+  <path d="M32 12 L52 28 L48 28 L48 48 L16 48 L16 28 L12 28 Z" fill="white"/>
+  
+  <!-- Basitleştirilmiş pencere ve kapı -->
+  <rect x="25" y="36" width="14" height="12" fill="#0066cc" rx="1" ry="1"/>
+  
+  <!-- "K" harfi -->
+  <text x="32" y="54" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">K</text>
+</svg>
