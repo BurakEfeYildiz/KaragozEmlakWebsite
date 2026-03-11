@@ -5,22 +5,29 @@
  */
 
 // Sayfa bilgileri
-$page_title = "Karagöz Emlak & Dekorasyon | İzmir'de Gayrimenkul ve Dekorasyon Çözümleri";
+$page_title = "Anahtar Teslim Tadilat ve Dekorasyon | Karagöz Emlak";
+$page_description = "Karagöz Emlak & Dekorasyon, İzmir'de anahtar teslim tadilat, iç dekorasyon ve gayrimenkul hizmetleri sunar. Ev, ofis ve ticari alanlarda tek muhatapla güvenli çözümler üretir.";
+$page_keywords = "anahtar teslim tadilat, iç dekorasyon, izmir tadilat, izmir dekorasyon, gayrimenkul danışmanlığı, ofis yenileme";
 $current_page = "home";
 
 // Header'ı dahil et
 require_once 'includes/header.php';
 
-// Veritabanı bağlantısı (includes/db.php)
-require_once 'includes/db.php';
-
 // Gayrimenkulleri veritabanından çek
-$sql = "SELECT * FROM properties ORDER BY updated_at DESC LIMIT 3"; // En son eklenen 3 gayrimenkul
+$sql = "SELECT p.id, p.title, p.status, p.price, p.location, p.bedrooms, p.bathrooms, p.area,
+               COALESCE(pt.name, 'Emlak') AS property_type_name,
+               COALESCE(MIN(pi.image_path), p.image) AS image
+        FROM properties p
+        LEFT JOIN property_types pt ON pt.id = p.property_type_id
+        LEFT JOIN property_images pi ON pi.property_id = p.id
+        GROUP BY p.id
+        ORDER BY p.updated_at DESC
+        LIMIT 3";
 $result = $conn->query($sql);
 
-// Ana sayfa hizmetleri (ilk 3)
+// Ana sayfa hizmetleri (tamamı)
 $home_services = [];
-$services_result = $conn->query("SELECT title, slug, icon, overview_image, overview_description FROM services ORDER BY position ASC LIMIT 3");
+$services_result = $conn->query("SELECT id, title, slug, icon, overview_image, overview_description FROM services ORDER BY position ASC");
 if ($services_result) {
     while ($row = $services_result->fetch_assoc()) {
         $home_services[] = $row;
@@ -35,11 +42,15 @@ if ($services_result) {
         <div class="hero-slide" style="background-image: url('assets/img/hero/slide1.jpg');">
             <div class="container">
                 <div class="row">
-                    <div class="col-lg-8 col-md-10">
-                        <div class="hero-content">
-                            <h1 class="display-4 text-white fw-bold mb-4 animate__animated animate__fadeInUp">İzmir'de Gayrimenkul ve Dekorasyon Çözümleri</h1>
-                            <p class="lead text-white mb-5 animate__animated animate__fadeInUp animate__delay-1s">Hayalinizdeki ev için doğru adres ve profesyonel dekorasyon hizmetleri</p>
-                            <a href="iletisim.php" class="btn btn-primary btn-lg animate__animated animate__fadeInUp animate__delay-2s">Ücretsiz Danışmanlık Alın</a>
+                    <div class="col-lg-7 col-md-9">
+                        <div class="hero-content hero-panel hero-panel-primary">
+                            <span class="hero-eyebrow animate__animated animate__fadeInUp">İZMİR'DE ANAHTAR TESLİM HİZMET</span>
+                            <h1 class="display-4 text-white fw-bold mb-4 animate__animated animate__fadeInUp hero-title-primary">Anahtar Teslim Tadilatta Güvenin Adresi</h1>
+                            <p class="lead text-white mb-5 animate__animated animate__fadeInUp animate__delay-1s">Karagöz Emlak & Dekorasyon olarak İzmir’de; konut, ofis ve ticari alanlarda A’dan Z’ye tadilat, dekorasyon ve gayrimenkul çözümleri sunuyoruz.</p>
+                            <div class="hero-actions animate__animated animate__fadeInUp animate__delay-2s">
+                                <a href="iletisim.php" class="hero-glass-btn hero-glass-btn-primary">Ücretsiz Danışmanlık Alın</a>
+                                <a href="projeler.php" class="hero-glass-btn hero-glass-btn-outline">Projeleri İnceleyin <i class="fas fa-arrow-right ms-2"></i></a>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -48,14 +59,44 @@ if ($services_result) {
         <div class="hero-slide" style="background-image: url('assets/img/hero/slide2.jpg');">
             <div class="container">
                 <div class="row">
-                    <div class="col-lg-8 col-md-10">
-                        <div class="hero-content">
-                            <h1 class="display-4 text-white fw-bold mb-4 animate__animated animate__fadeInUp">İç Mekanlarda Estetik ve Fonksiyonellik</h1>
-                            <p class="lead text-white mb-5 animate__animated animate__fadeInUp animate__delay-1s">Profesyonel iç dekorasyon hizmetlerimizle yaşam alanlarınızı yeniden keşfedin.</p>
-                            <a href="hizmetler.php#ic-dekorasyon" class="btn btn-primary btn-lg animate__animated animate__fadeInUp animate__delay-2s">İç Dekorasyonu Keşfedin</a>
+                    <div class="col-lg-7 col-md-9">
+                        <div class="hero-content hero-panel hero-panel-secondary">
+                            <span class="hero-eyebrow animate__animated animate__fadeInUp">İÇ DEKORASYON VE YENİLEME</span>
+                            <h1 class="display-4 text-white fw-bold mb-4 animate__animated animate__fadeInUp hero-title-secondary">İç Mekanlarda Estetik ve Fonksiyonellik</h1>
+                            <p class="lead text-white mb-5 animate__animated animate__fadeInUp animate__delay-1s">Modern, klasik ve özel ölçü çözümlerle yaşam alanlarınıza daha güçlü bir görünüm ve daha verimli kullanım kazandırıyoruz.</p>
+                            <div class="hero-actions animate__animated animate__fadeInUp animate__delay-2s">
+                                <a href="hizmetler.php#ic-dekorasyon" class="hero-glass-btn hero-glass-btn-primary">İç Dekorasyonu Keşfedin</a>
+                                <a href="hakkimizda.php" class="hero-glass-btn hero-glass-btn-outline">Kurumsal Yapıyı İnceleyin <i class="fas fa-arrow-right ms-2"></i></a>
+                            </div>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="trust-strip-section">
+    <div class="container">
+        <div class="section-header text-center mb-4">
+            <h6 class="text-primary fw-bold">KARAGOZ FARKI</h6>
+            <h2 class="display-6 fw-bold">Süreci Düzgün Yöneten Hizmet Yapısı</h2>
+        </div>
+        <div class="trust-strip">
+            <div class="trust-strip-item">
+                <div class="trust-strip-icon"><i class="fas fa-layer-group"></i></div>
+                <strong>A'dan Z'ye Hizmet</strong>
+                <span>Keşif, uygulama ve teslim tek ekipte toplanır.</span>
+            </div>
+            <div class="trust-strip-item">
+                <div class="trust-strip-icon"><i class="fas fa-drafting-compass"></i></div>
+                <strong>Estetik + İşlevsellik</strong>
+                <span>Yaşam alanlarında görünüm kadar kullanım da önceliklidir.</span>
+            </div>
+            <div class="trust-strip-item">
+                <div class="trust-strip-icon"><i class="fas fa-shield-alt"></i></div>
+                <strong>Güven Belgeleri</strong>
+                <span>Platform üyelikleri ve müşteri memnuniyeti rozetleriyle desteklenir.</span>
             </div>
         </div>
     </div>
@@ -70,7 +111,7 @@ if ($services_result) {
             <div class="divider mx-auto"></div>
         </div>
 
-        <div class="row g-4">
+        <div class="row g-4 justify-content-center">
             <?php if (!empty($home_services)):
                 foreach ($home_services as $service): ?>
                     <div class="col-lg-4 col-md-6">
@@ -87,11 +128,13 @@ if ($services_result) {
                                 }
                                 ?>
                                 <img src="<?php echo $service_image; ?>" alt="<?php echo htmlspecialchars($service['title']); ?>" class="img-fluid">
-                                <div class="service-icon">
-                                    <i class="<?php echo htmlspecialchars($service['icon']); ?>"></i>
-                                </div>
                             </div>
                             <div class="service-content p-4">
+                                <?php if (!empty($service['icon'])): ?>
+                                    <div class="service-icon" aria-hidden="true">
+                                        <i class="<?php echo htmlspecialchars($service['icon']); ?>"></i>
+                                    </div>
+                                <?php endif; ?>
                                 <h3 class="fs-4 fw-bold mb-3"><?php echo htmlspecialchars($service['title']); ?></h3>
                                 <p class="text-muted mb-4"><?php echo htmlspecialchars($service['overview_description']); ?></p>
                                 <a href="hizmetler.php#<?php echo htmlspecialchars($service['slug']); ?>" class="service-link text-primary fw-bold d-flex align-items-center">
@@ -104,6 +147,46 @@ if ($services_result) {
             else: ?>
                 <p class="text-center">Henüz hizmet eklenmedi.</p>
             <?php endif; ?>
+        </div>
+    </div>
+</section>
+
+<section class="home-value-section py-5">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h6 class="text-primary fw-bold">NEDEN KARAGOZ?</h6>
+            <h2 class="display-6 fw-bold">Karar Vermeyi Kolaylaştıran Net Avantajlar</h2>
+            <div class="divider mx-auto"></div>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-3 col-md-6">
+                <div class="value-card h-100">
+                    <div class="value-icon"><i class="fas fa-layer-group"></i></div>
+                    <h3>Tek Elden Organizasyon</h3>
+                    <p>Emlak, tadilat ve dekorasyon süreçleri tek yapı içinde koordine edilir.</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="value-card h-100">
+                    <div class="value-icon"><i class="fas fa-tools"></i></div>
+                    <h3>Temiz İşçilik</h3>
+                    <p>Kaliteli malzeme ve kontrollü uygulama ile kalıcı sonuç hedeflenir.</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="value-card h-100">
+                    <div class="value-icon"><i class="fas fa-stopwatch"></i></div>
+                    <h3>Süre Disiplini</h3>
+                    <p>İş planı oluşturulur, teslim takvimi baştan netleştirilir.</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <div class="value-card h-100">
+                    <div class="value-icon"><i class="fas fa-headset"></i></div>
+                    <h3>Satış Sonrası Destek</h3>
+                    <p>Teslim sonrası ihtiyaçlarda da iletişim ve destek devam eder.</p>
+                </div>
+            </div>
         </div>
     </div>
 </section>
@@ -122,8 +205,7 @@ if ($services_result) {
                 <div class="about-content ps-lg-4">
                     <h6 class="text-primary fw-bold">HAKKIMIZDA</h6>
                     <h2 class="display-6 fw-bold mb-4">İzmir'in Güvenilir Emlak ve Dekorasyon Firması</h2>
-                    <p class="lead">Karagöz Emlak & Dekorasyon olarak İzmir ve çevresinde 15 yılı aşkın süredir hizmet vermekteyiz.</p>
-                    <p class="text-muted mb-4">Müşteri memnuniyetini ön planda tutarak, her projede kalite ve güveni temsil ediyoruz. Emlak danışmanlığı ve dekorasyon hizmetlerimizi bir araya getirerek, müşterilerimize kapsamlı çözümler sunuyoruz.</p>
+                    <p class="lead mb-4">Karagöz Emlak & Dekorasyon; tadilat, dekorasyon, inşaat ve gayrimenkul alanlarında faaliyet gösteren, müşteri memnuniyetini esas alan bir hizmet firmasıdır. Her projede kalite, güven ve sürdürülebilir çözümleri ön planda tutarız.</p>
 
                     <div class="row stats g-4 mb-4">
                         <div class="col-sm-4 col-6">
@@ -170,9 +252,15 @@ if ($services_result) {
                     echo '<a href="property_detail.php?id=' . htmlspecialchars($row["id"]) . '" class="property-card-link">'; // Added the link here
                     echo '<div class="property-card h-100">';
                     echo '<div class="property-img position-relative">';
-                    echo '<img src="' . htmlspecialchars($row["image"]) . '" alt="' . htmlspecialchars($row["title"]) . '" class="img-fluid">';
+                    $property_image = (string) ($row["image"] ?? '');
+                    if ($property_image === '') {
+                        $property_image = 'assets/img/placeholder.svg';
+                    } elseif (strpos($property_image, 'assets/img/') !== 0) {
+                        $property_image = 'assets/img/properties/' . $property_image;
+                    }
+                    echo '<img src="' . htmlspecialchars($property_image) . '" alt="' . htmlspecialchars($row["title"]) . '" class="img-fluid">';
                     echo '<span class="property-badge badge bg-primary">' . htmlspecialchars($row["status"]) . '</span>';
-                    echo '<span class="property-type badge bg-dark">' . htmlspecialchars($row["type"]) . '</span>';
+                    echo '<span class="property-type badge bg-dark">' . htmlspecialchars($row["property_type_name"] ?? 'Emlak') . '</span>';
                     echo '</div>';
                     echo '<div class="property-content p-4">';
                     echo '<h3 class="fs-5 fw-bold mb-2">' . htmlspecialchars($row["title"]) . '</h3>';

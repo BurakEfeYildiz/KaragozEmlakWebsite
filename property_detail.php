@@ -299,7 +299,4 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Footer'ı dahil et
 require_once 'includes/footer.php';
-
-// Veritabanı bağlantısını kapat
-$conn->close();
 ?>

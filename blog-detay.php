@@ -81,7 +81,7 @@ require_once 'includes/header.php';
                             $image_path = 'assets/img/blog/' . htmlspecialchars($blog["image"]);
                         }
                     } else {
-                        $image_path = 'assets/img/placeholder.jpg';
+                        $image_path = 'assets/img/placeholder.svg';
                     }
                     ?>
                     <img src="<?php echo $image_path; ?>" alt="<?php echo htmlspecialchars($blog["title"]); ?>" class="img-fluid rounded shadow mb-4">
@@ -107,7 +107,8 @@ require_once 'includes/header.php';
                         while($comment = $comments_result->fetch_assoc()) {
                             echo '<div class="comment-item mb-4">';
                             echo '<div class="comment-author d-flex align-items-center mb-2">';
-                            echo '<img src="' . htmlspecialchars($comment["image"]) . '" alt="' . htmlspecialchars($comment["name"]) . '" class="rounded-circle me-3" width="50" height="50">';
+                            $comment_img = !empty($comment["image"]) ? htmlspecialchars($comment["image"]) : 'assets/img/placeholder.svg';
+                            echo '<img src="' . $comment_img . '" alt="' . htmlspecialchars($comment["name"]) . '" class="rounded-circle me-3" width="50" height="50" onerror="this.src=\'assets/img/placeholder.svg\'">';
                             echo '<div>';
                             echo '<h6 class="fw-bold mb-0">' . htmlspecialchars($comment["name"]) . '</h6>';
                             echo '<p class="text-muted mb-0">' . htmlspecialchars($comment["location"]) . ' - ' . date("d.m.Y", strtotime($comment["created_at"])) . '</p>';
@@ -157,7 +158,4 @@ require_once 'includes/header.php';
 
 // Footer'ı dahil et
 require_once 'includes/footer.php';
-
-// Veritabanı bağlantısını kapat
-$conn->close();
 ?>

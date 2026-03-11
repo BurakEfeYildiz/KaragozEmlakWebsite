@@ -51,11 +51,21 @@
                     <div class="footer-widget">
                         <h4 class="widget-title text-white position-relative pb-2 mb-4">Hizmetlerimiz</h4>
                         <ul class="footer-links list-unstyled">
-                            <li class="mb-2"><a href="hizmetler.php#emlak-danismanligi" class="text-white-50 text-decoration-none" aria-label="Emlak Danışmanlığı">Emlak Danışmanlığı</a></li>
-                            <li class="mb-2"><a href="hizmetler.php#ic-dekorasyon" class="text-white-50 text-decoration-none" aria-label="İç Dekorasyon">İç Dekorasyon</a></li>
-                            <li class="mb-2"><a href="hizmetler.php#tadilat-renovasyon" class="text-white-50 text-decoration-none" aria-label="Tadilat & Renovasyon">Tadilat & Renovasyon</a></li>
-                            <li class="mb-2"><a href="hizmetler.php#proje-danismanligi" class="text-white-50 text-decoration-none" aria-label="Proje Danışmanlığı">Proje Danışmanlığı</a></li>
-                            <li><a href="blog.php" class="text-white-50 text-decoration-none" aria-label="Emlak Blogu">Emlak Blogu</a></li>
+                            <?php if (!empty($header_services)): ?>
+                                <?php foreach (array_slice($header_services, 0, 4) as $footer_service): ?>
+                                    <li class="mb-2">
+                                        <a href="hizmetler.php#<?php echo htmlspecialchars($footer_service['slug']); ?>" class="text-white-50 text-decoration-none" aria-label="<?php echo htmlspecialchars($footer_service['title']); ?>">
+                                            <?php echo htmlspecialchars($footer_service['title']); ?>
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <li class="mb-2"><a href="hizmetler.php#emlak-danismanligi" class="text-white-50 text-decoration-none" aria-label="Emlak Danışmanlığı">Emlak Danışmanlığı</a></li>
+                                <li class="mb-2"><a href="hizmetler.php#ic-dekorasyon" class="text-white-50 text-decoration-none" aria-label="İç Dekorasyon">İç Dekorasyon</a></li>
+                                <li class="mb-2"><a href="hizmetler.php#tadilat-renovasyon" class="text-white-50 text-decoration-none" aria-label="Tadilat ve Renovasyon">Tadilat & Renovasyon</a></li>
+                                <li class="mb-2"><a href="hizmetler.php#proje-danismanligi" class="text-white-50 text-decoration-none" aria-label="Proje Danışmanlığı">Proje Danışmanlığı</a></li>
+                            <?php endif; ?>
+                            <li><a href="blog.php" class="text-white-50 text-decoration-none" aria-label="Blog">Blog</a></li>
                         </ul>
                     </div>
                 </div>
@@ -95,7 +105,11 @@
                         <p class="mb-0 text-white-50">© <?php echo date('Y'); ?> Karagöz Emlak & Dekorasyon. Tüm Hakları Saklıdır.</p>
                     </div>
                     <div class="col-md-6 text-center text-md-end">
-                        <p class="mb-0 text-white-50">Web Tasarım: <a href="https://www.karagozweb.com" class="text-white" target="_blank" rel="noopener noreferrer">Karagöz Web</a></p>
+                        <p class="mb-0 text-white-50">Tasarım ve geliştirme:
+                            <a href="https://www.instagram.com/efefatihsemercioglu" class="text-white footer-credit-link" target="_blank" rel="noopener noreferrer">SEMERCİOĞLUDESIGN</a>
+                            <span class="footer-credit-separator">/</span>
+                            <a href="https://burakefeyildiz.com" class="text-white footer-credit-link" target="_blank" rel="noopener noreferrer">Burak Efe Yıldız</a>
+                        </p>
                     </div>
                 </div>
             </div>

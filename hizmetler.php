@@ -11,18 +11,23 @@ $current_page = "services";
 // Header'ı dahil et
 require_once 'includes/header.php';
 
-// Veritabanı bağlantısı (includes/db.php)
-require_once 'includes/db.php';
-
 // Hizmetleri veritabanından çek
-$sql = "SELECT * FROM services ORDER BY position ASC";
+$services = [];
+$sql = "SELECT id, slug, title, icon, overview_image, overview_description, detail_title, lead_description, detail_description, detail_image, cta_text
+        FROM services
+        ORDER BY position ASC";
 $result = $conn->query($sql);
+if ($result && $result->num_rows > 0) {
+    while ($row = $result->fetch_assoc()) {
+        $services[] = $row;
+    }
+}
 
 // Hizmet özelliklerini veritabanından çek
-$service_features_sql = "SELECT * FROM service_features";
+$service_features_sql = "SELECT service_id, icon, name, description FROM service_features ORDER BY position ASC";
 $service_features_result = $conn->query($service_features_sql);
 $service_features = [];
-if ($service_features_result->num_rows > 0) {
+if ($service_features_result && $service_features_result->num_rows > 0) {
     while($row = $service_features_result->fetch_assoc()) {
         $service_features[$row['service_id']][] = $row;
     }
@@ -62,8 +67,8 @@ if ($service_features_result->num_rows > 0) {
 
         <div class="row g-4 mb-5">
             <?php
-            if ($result->num_rows > 0) {
-                while($row = $result->fetch_assoc()) {
+            if (!empty($services)) {
+                foreach ($services as $row) {
                     echo '<div class="col-lg-6">';
                     echo '<div class="service-card h-100">';
                     echo '<div class="service-img">';
@@ -78,16 +83,16 @@ if ($service_features_result->num_rows > 0) {
                             $service_image = 'assets/img/services/' . htmlspecialchars($row["overview_image"]);
                         }
                     } else {
-                        $service_image = 'assets/img/placeholder.jpg';
+                        $service_image = 'assets/img/placeholder.svg';
                     }
                     echo '<img src="'. $service_image .'" alt="'. htmlspecialchars($row["title"]) .'" class="img-fluid" style="height: 250px; object-fit: cover;">';
-                    echo '<div class="service-icon">';
-                    if (!empty($row["icon"])) {
-                        echo '<i class="'. htmlspecialchars($row["icon"]) .'"></i>';
-                    }
-                    echo '</div>';
                     echo '</div>';
                     echo '<div class="service-content p-4">';
+                    if (!empty($row["icon"])) {
+                        echo '<div class="service-icon" aria-hidden="true">';
+                        echo '<i class="'. htmlspecialchars($row["icon"]) .'"></i>';
+                        echo '</div>';
+                    }
                     echo '<h3 class="fs-4 fw-bold mb-3">' . htmlspecialchars($row["title"]) . '</h3>';
                     echo '<p class="text-muted mb-4">' . htmlspecialchars($row["overview_description"]) . '</p>';
                     echo '<a href="#' . htmlspecialchars($row["slug"]) . '" class="service-link text-primary fw-bold d-flex align-items-center">';
@@ -107,10 +112,9 @@ if ($service_features_result->num_rows > 0) {
 
 <?php
 // Hizmetleri sırayla detaylı olarak göster
-$result->data_seek(0); // İmleci başa al
-if ($result->num_rows > 0) {
+if (!empty($services)) {
     $i = 0;
-    while($row = $result->fetch_assoc()) {
+    foreach ($services as $row) {
         $i++;
         $is_even = ($i % 2 == 0);
         ?>
@@ -132,10 +136,10 @@ if ($result->num_rows > 0) {
                                     $detail_img = 'assets/img/services/' . htmlspecialchars($row["detail_image"]);
                                 }
                             } else {
-                                $detail_img = 'assets/img/placeholder.jpg';
+                                $detail_img = 'assets/img/placeholder.svg';
                             }
                             ?>
-                            <img src="<?php echo $detail_img; ?>" alt="<?php echo htmlspecialchars($row["title"]); ?>" class="img-fluid" style="height: 400px; object-fit: cover; width: 100%;" onerror="this.src='assets/img/placeholder.jpg'">
+                            <img src="<?php echo $detail_img; ?>" alt="<?php echo htmlspecialchars($row["title"]); ?>" class="img-fluid" style="height: 400px; object-fit: cover; width: 100%;" onerror="this.src='assets/img/placeholder.svg'">
                         </div>
                     </div>
                     <div class="col-lg-6 <?php if ($is_even) echo 'order-lg-1'; ?>">

@@ -33,6 +33,26 @@ if ($result->num_rows === 0) {
 
 $project = $result->fetch_assoc();
 
+$project_gallery_images = [];
+$main_image_name = (string) ($project["image"] ?? '');
+if ($main_image_name !== '') {
+    $gallery_base = $main_image_name;
+    if (preg_match('/^(.*)-\d+\.(jpe?g|png|webp)$/i', $main_image_name, $matches)) {
+        $gallery_base = $matches[1];
+        $pattern = __DIR__ . '/assets/img/projects/' . $gallery_base . '-*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}';
+        $gallery_files = glob($pattern, GLOB_BRACE);
+        if ($gallery_files !== false) {
+            sort($gallery_files, SORT_NATURAL | SORT_FLAG_CASE);
+            foreach ($gallery_files as $gallery_file) {
+                $project_gallery_images[] = 'assets/img/projects/' . basename($gallery_file);
+            }
+        }
+    }
+    if (empty($project_gallery_images)) {
+        $project_gallery_images[] = 'assets/img/projects/' . $main_image_name;
+    }
+}
+
 $page_title = htmlspecialchars($project["title"]) . " | Karagöz Emlak & Dekorasyon";
 $current_page = "projects";
 
@@ -64,9 +84,20 @@ require_once 'includes/header.php';
             <div class="col-lg-8">
                 <div class="project-detail-content">
                     <?php 
-                    $image_path = !empty($project["image"]) ? 'assets/img/projects/' . htmlspecialchars($project["image"]) : 'assets/img/placeholder.jpg';
+                    $image_path = !empty($project["image"]) ? 'assets/img/projects/' . htmlspecialchars($project["image"]) : 'assets/img/placeholder.svg';
                     ?>
                     <img src="<?php echo $image_path; ?>" alt="<?php echo htmlspecialchars($project["title"]); ?>" class="img-fluid rounded shadow mb-4">
+                    <?php if (count($project_gallery_images) > 1): ?>
+                        <div class="row g-2 mb-4">
+                            <?php foreach ($project_gallery_images as $gallery_image): ?>
+                                <div class="col-6 col-md-4">
+                                    <a href="<?php echo htmlspecialchars($gallery_image); ?>" target="_blank" rel="noopener noreferrer" class="d-block">
+                                        <img src="<?php echo htmlspecialchars($gallery_image); ?>" alt="<?php echo htmlspecialchars($project["title"]); ?>" class="img-fluid rounded border project-gallery-thumb">
+                                    </a>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                     <h2 class="display-6 fw-bold mb-3"><?php echo htmlspecialchars($project["title"]); ?></h2>
                     <p class="text-muted mb-4">Kategori: <?php echo htmlspecialchars($project["category_name"] ?? 'N/A'); ?> | <?php echo date("d.m.Y", strtotime($project["created_at"] ?? 'now')); ?></p>
                     <div class="project-text">
@@ -95,5 +126,4 @@ require_once 'includes/header.php';
 
 <?php
 require_once 'includes/footer.php';
-$conn->close();
 ?>

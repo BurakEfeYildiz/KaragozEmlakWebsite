@@ -7,6 +7,7 @@
 require_once __DIR__ . '/db.php';
 
 $site_info = [
+    'about_summary' => 'Karagöz Emlak & Dekorasyon; tadilat, dekorasyon, inşaat ve gayrimenkul alanlarında faaliyet gösteren, müşteri memnuniyetini esas alan bir hizmet firmasıdır. Her projede kalite, güven ve sürdürülebilir çözümleri ön planda tutarız.',
     'address' => 'Adres bilgisi',
     'phone_primary' => '(000) 000 00 00',
     'phone_secondary' => '',
@@ -16,10 +17,11 @@ $site_info = [
     'working_hours_weekend' => ''
 ];
 $site_social_links = [];
+$header_services = [];
 
-$info_result = $conn->query("SELECT * FROM site_info ORDER BY id DESC LIMIT 1");
+$info_result = $conn->query("SELECT address, phone_primary, phone_secondary, email_primary, email_secondary, working_hours_weekday, working_hours_weekend FROM site_info ORDER BY id DESC LIMIT 1");
 if ($info_result && $info_result->num_rows > 0) {
-    $site_info = $info_result->fetch_assoc();
+    $site_info = array_merge($site_info, $info_result->fetch_assoc());
 }
 
 $social_result = $conn->query("SELECT platform, url, icon_class FROM site_social_links WHERE is_active = 1 ORDER BY position ASC");
@@ -28,15 +30,24 @@ if ($social_result) {
         $site_social_links[] = $row;
     }
 }
+
+$services_result = $conn->query("SELECT id, slug, title FROM services ORDER BY position ASC LIMIT 8");
+if ($services_result) {
+    while ($service_row = $services_result->fetch_assoc()) {
+        if (!empty($service_row['slug']) && !empty($service_row['title'])) {
+            $header_services[] = $service_row;
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Karagöz Emlak & Dekorasyon - İzmir'de güvenilir emlak ve dekorasyon hizmetleri. Ev alım satım, kiralama ve profesyonel dekorasyon çözümleri.">
-    <meta name="keywords" content="emlak, dekorasyon, İzmir emlak, İzmir dekorasyon, ev alım satım, kiralık daire, iç tasarım, ev dekorasyonu">
-    <title><?php echo isset($page_title) ? $page_title . ' | ' : ''; ?>Karagöz Emlak & Dekorasyon | İzmir'in Güvenilir Emlak ve Dekorasyon Çözümleri</title>
+    <meta name="description" content="<?php echo htmlspecialchars($page_description ?? 'Karagöz Emlak & Dekorasyon - İzmir\'de güvenilir emlak ve dekorasyon hizmetleri. Ev alım satım, kiralama ve profesyonel dekorasyon çözümleri.'); ?>">
+    <meta name="keywords" content="<?php echo htmlspecialchars($page_keywords ?? 'emlak, dekorasyon, İzmir emlak, İzmir dekorasyon, ev alım satım, kiralık daire, iç tasarım, ev dekorasyonu'); ?>">
+    <title><?php echo isset($page_title) ? htmlspecialchars($page_title) : 'Karagöz Emlak & Dekorasyon | İzmir\'in Güvenilir Emlak ve Dekorasyon Çözümleri'; ?></title>
 
     <!-- Favicon -->
     <link rel="shortcut icon" href="assets/img/favicon.svg" type="image/x-icon">
@@ -47,7 +58,7 @@ if ($social_result) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Animate.css -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -119,10 +130,20 @@ if ($social_result) {
                                 Hizmetlerimiz
                             </a>
                             <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                                <li><a class="dropdown-item" href="hizmetler.php#emlak-danismanligi" aria-label="Emlak Danışmanlığı">Emlak Danışmanlığı</a></li>
-                                <li><a class="dropdown-item" href="hizmetler.php#ic-dekorasyon" aria-label="İç Dekorasyon">İç Dekorasyon</a></li>
-                                <li><a class="dropdown-item" href="hizmetler.php#tadilat-renovasyon" aria-label="Tadilat & Renovasyon">Tadilat & Renovasyon</a></li>
-                                <li><a class="dropdown-item" href="hizmetler.php#proje-danismanligi" aria-label="Proje Danışmanlığı">Proje Danışmanlığı</a></li>
+                                <?php if (!empty($header_services)): ?>
+                                    <?php foreach ($header_services as $service): ?>
+                                        <li>
+                                            <a class="dropdown-item" href="hizmetler.php#<?php echo htmlspecialchars($service['slug']); ?>" aria-label="<?php echo htmlspecialchars($service['title']); ?>">
+                                                <?php echo htmlspecialchars($service['title']); ?>
+                                            </a>
+                                        </li>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <li><a class="dropdown-item" href="hizmetler.php#emlak-danismanligi" aria-label="Emlak Danışmanlığı">Emlak Danışmanlığı</a></li>
+                                    <li><a class="dropdown-item" href="hizmetler.php#ic-dekorasyon" aria-label="İç Dekorasyon">İç Dekorasyon</a></li>
+                                    <li><a class="dropdown-item" href="hizmetler.php#tadilat-renovasyon" aria-label="Tadilat ve Renovasyon">Tadilat & Renovasyon</a></li>
+                                    <li><a class="dropdown-item" href="hizmetler.php#proje-danismanligi" aria-label="Proje Danışmanlığı">Proje Danışmanlığı</a></li>
+                                <?php endif; ?>
                             </ul>
                         </li>
                         <li class="nav-item">
@@ -151,7 +172,7 @@ if ($social_result) {
         // Telefon numarasını WhatsApp formatına çevir (sadece rakamlar)
         $phone = preg_replace('/[^0-9]/', '', $site_info['phone_primary'] ?? '');
         echo htmlspecialchars($phone); 
-    ?>?text=Merhaba,%20Karagöz%20Emlak%20&%20Dekorasyon'ye%20bilgi%20almak%20için%20yazıyorum." 
+    ?>?text=Merhaba,%20Karagöz%20Emlak%20%26%20Dekorasyon'a%20bilgi%20almak%20için%20yazıyorum." 
          class="whatsapp-btn" 
          target="_blank" 
          rel="noopener noreferrer"

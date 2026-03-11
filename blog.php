@@ -11,29 +11,25 @@ $current_page = "blog";
 // Header'ı dahil et
 require_once 'includes/header.php';
 
-// Veritabanı bağlantısı (includes/db.php)
-require_once 'includes/db.php';
-
 // Arama, kategori ve sayfalama parametrelerini al
-$search = isset($_GET['search']) ? htmlspecialchars($_GET['search']) : '';
-$category = isset($_GET['category']) ? htmlspecialchars($_GET['category']) : '';
-$page = isset($_GET['page']) && is_numeric($_GET['page']) ? intval($_GET['page']) : 1;
+$search = isset($_GET['search']) ? trim((string) $_GET['search']) : '';
+$category = isset($_GET['category']) ? trim((string) $_GET['category']) : '';
+$archive = isset($_GET['archive']) ? trim((string) $_GET['archive']) : '';
+$page = isset($_GET['page']) && is_numeric($_GET['page']) ? (int) $_GET['page'] : 1;
 
 // Sayfalama için gerekli değişkenler
 $results_per_page = 6;
-$start_index = ($page - 1) * $results_per_page;
 
 // SQL sorgusu oluştur (Hazırlıklı İfade ile - SQL Injection Koruması)
-$sql = "SELECT bp.*, bc.name AS category_name, bc.id AS category_id
-        FROM blog_posts bp
-        LEFT JOIN blog_categories bc ON bp.category_id = bc.id
-        WHERE 1=1";
+$base_sql = "FROM blog_posts bp
+             LEFT JOIN blog_categories bc ON bp.category_id = bc.id
+             WHERE bp.is_published = 1";
 
 $params = [];
 $param_types = "";
 
 if (!empty($search)) {
-    $sql .= " AND (bp.title LIKE ? OR bp.content LIKE ? OR bp.tags LIKE ?)";
+$base_sql .= " AND (bp.title LIKE ? OR bp.content LIKE ? OR bp.tags LIKE ?)";
     $search_param = "%" . $search . "%";
     $params[] = $search_param;
     $params[] = $search_param;
@@ -43,72 +39,81 @@ if (!empty($search)) {
 if (!empty($category)) {
     // Kategori ID'si olabilir veya slug olabilir - iki şekilde de çalışsın
     if (is_numeric($category)) {
-        $sql .= " AND bp.category_id = ?";
+        $base_sql .= " AND bp.category_id = ?";
         $params[] = intval($category);
         $param_types .= "i";
     } else {
         // Slug ile de arama yap (eski sistemle uyumlu)
-        $sql .= " AND bp.category_id IN (SELECT id FROM blog_categories WHERE slug = ?)";
+        $base_sql .= " AND bp.category_id IN (SELECT id FROM blog_categories WHERE slug = ?)";
         $params[] = $category;
         $param_types .= "s";
     }
 }
+if (preg_match('/^\d{4}-\d{2}$/', $archive)) {
+    $base_sql .= " AND DATE_FORMAT(bp.date, '%Y-%m') = ?";
+    $params[] = $archive;
+    $param_types .= "s";
+}
+
+// Önce toplam sonuç sayısını al (sayfa sınırlaması için)
+$total_sql = "SELECT COUNT(*) AS total " . $base_sql;
+
+$total_stmt = $conn->prepare($total_sql);
+if (!empty($params)) {
+    $total_bind_args = array_merge([$param_types], $params);
+    $total_refs = [];
+    foreach ($total_bind_args as $key => $value) {
+        $total_refs[$key] = &$total_bind_args[$key];
+    }
+    call_user_func_array([$total_stmt, 'bind_param'], $total_refs);
+}
+$total_stmt->execute();
+$total_result = $total_stmt->get_result();
+$total_results_row = $total_result->fetch_assoc();
+$total_results = (int) ($total_results_row['total'] ?? 0);
+
+// Toplam sayfa sayısını hesapla ve sayfa numarasını sınırla
+$total_pages = max(1, (int) ceil($total_results / $results_per_page));
+$page = max(1, min($page, $total_pages));
+$start_index = ($page - 1) * $results_per_page;
 
 // Sayfalama için LIMIT ifadesini ekle
-$sql_with_limit = $sql . " ORDER BY bp.created_at DESC LIMIT ?, ?";
+$sql_with_limit = "SELECT bp.*, bc.name AS category_name, bc.id AS category_id " . $base_sql . " ORDER BY bp.date DESC, bp.created_at DESC LIMIT ?, ?";
 
 // Sorguyu çalıştır (hazırlıklı ifade ile)
 $stmt = $conn->prepare($sql_with_limit);
 if (!empty($params)) {
-    // Parametreleri bind et
-    $params[] = $start_index;
-    $params[] = $results_per_page;
-    $param_types .= "ii";
-    call_user_func_array(array($stmt, 'bind_param'), array_merge([$param_types], $params));
+    $params_with_limit = $params;
+    $params_with_limit[] = $start_index;
+    $params_with_limit[] = $results_per_page;
+    $bind_args = array_merge([$param_types . "ii"], $params_with_limit);
+    $refs = [];
+    foreach ($bind_args as $key => $value) {
+        $refs[$key] = &$bind_args[$key];
+    }
+    call_user_func_array([$stmt, 'bind_param'], $refs);
 } else {
     $stmt->bind_param("ii", $start_index, $results_per_page);
 }
 $stmt->execute();
 $result = $stmt->get_result();
 
-// Toplam sonuç sayısını al
-$total_sql = "SELECT COUNT(*) AS total FROM blog_posts bp LEFT JOIN blog_categories bc ON bp.category_id = bc.id WHERE 1=1";
-$total_params = [];
-$total_param_types = "";
-
-if (!empty($search)) {
-    $total_sql .= " AND (bp.title LIKE ? OR bp.content LIKE ? OR bp.tags LIKE ?)";
-    $search_param = "%" . $search . "%";
-    $total_params[] = $search_param;
-    $total_params[] = $search_param;
-    $total_params[] = $search_param;
-    $total_param_types .= "sss";
+$base_query_params = [];
+if ($search !== '') {
+    $base_query_params['search'] = $search;
 }
-if (!empty($category)) {
-    // Kategori ID'si olabilir veya slug olabilir - iki şekilde de çalışsın
-    if (is_numeric($category)) {
-        $total_sql .= " AND bp.category_id = ?";
-        $total_params[] = intval($category);
-        $total_param_types .= "i";
-    } else {
-        // Slug ile de arama yap (eski sistemle uyumlu)
-        $total_sql .= " AND bp.category_id IN (SELECT id FROM blog_categories WHERE slug = ?)";
-        $total_params[] = $category;
-        $total_param_types .= "s";
-    }
+if ($category !== '') {
+    $base_query_params['category'] = $category;
+}
+if ($archive !== '') {
+    $base_query_params['archive'] = $archive;
 }
 
-$total_stmt = $conn->prepare($total_sql);
-if (!empty($total_params)) {
-    call_user_func_array(array($total_stmt, 'bind_param'), array_merge([$total_param_types], $total_params));
+function build_page_link(int $page_num, array $base_query_params): string {
+    $query = $base_query_params;
+    $query['page'] = $page_num;
+    return '?' . http_build_query($query);
 }
-$total_stmt->execute();
-$total_result = $total_stmt->get_result();
-$total_results_row = $total_result->fetch_assoc();
-$total_results = $total_results_row['total'];
-
-// Toplam sayfa sayısını hesapla
-$total_pages = ceil($total_results / $results_per_page);
 
 // Kategorileri al
 $categories_sql = "SELECT id, name FROM blog_categories ORDER BY name ASC";
@@ -168,7 +173,7 @@ if ($categories_result->num_rows > 0) {
                                     $image_path = 'assets/img/blog/' . htmlspecialchars($row["image"]);
                                 }
                             } else {
-                                $image_path = 'assets/img/placeholder.jpg';
+                                $image_path = 'assets/img/placeholder.svg';
                             }
                             
                             echo '<div class="col-md-6">';
@@ -179,9 +184,11 @@ if ($categories_result->num_rows > 0) {
                             echo '</div>';
                             echo '<div class="blog-content p-4">';
                             echo '<h3 class="fs-5 fw-bold mb-2">' . htmlspecialchars($row["title"]) . '</h3>';
-                            echo '<p class="text-muted mb-3">' . htmlspecialchars(substr($row["content"] ?? '', 0, 100)) . '...</p>';
+                            $raw_excerpt = strip_tags((string) ($row["short_content"] ?: $row["content"] ?: ''));
+                            $excerpt = function_exists('mb_substr') ? mb_substr($raw_excerpt, 0, 100) : substr($raw_excerpt, 0, 100);
+                            echo '<p class="text-muted mb-3">' . htmlspecialchars($excerpt) . '...</p>';
                             echo '<div class="blog-meta d-flex justify-content-between align-items-center">';
-                            echo '<span class="text-muted"><i class="fas fa-calendar-alt me-2"></i>' . date("d.m.Y", strtotime($row["created_at"] ?? 'now')) . '</span>';
+                            echo '<span class="text-muted"><i class="fas fa-calendar-alt me-2"></i>' . date("d.m.Y", strtotime($row["date"] ?? $row["created_at"] ?? 'now')) . '</span>';
                             echo '<a href="blog-detay.php?id='. htmlspecialchars($row["id"]) .'" class="btn btn-sm btn-primary">Devamını Oku</a>';
                             echo '</div>';
                             echo '</div>';
@@ -198,13 +205,13 @@ if ($categories_result->num_rows > 0) {
                 <nav aria-label="Page navigation" class="mt-5">
                     <ul class="pagination justify-content-center">
                         <li class="page-item <?php if($page == 1) echo 'disabled'; ?>">
-                            <a class="page-link" href="?page=<?php echo $page - 1; ?><?php if(!empty($search)) echo '&search=' . htmlspecialchars($search); ?><?php if(!empty($category)) echo '&category=' . htmlspecialchars($category); ?>" tabindex="-1" aria-disabled="true">Önceki</a>
+                            <a class="page-link" href="<?php echo $page == 1 ? '#' : build_page_link($page - 1, $base_query_params); ?>" tabindex="-1" aria-disabled="<?php echo $page == 1 ? 'true' : 'false'; ?>">Önceki</a>
                         </li>
                         <?php for ($i = 1; $i <= $total_pages; $i++): ?>
-                            <li class="page-item <?php if($i == $page) echo 'active'; ?>"><a class="page-link" href="?page=<?php echo $i; ?><?php if(!empty($search)) echo '&search=' . htmlspecialchars($search); ?><?php if(!empty($category)) echo '&category=' . htmlspecialchars($category); ?>"><?php echo $i; ?></a></li>
+                            <li class="page-item <?php if($i == $page) echo 'active'; ?>"><a class="page-link" href="<?php echo build_page_link($i, $base_query_params); ?>"><?php echo $i; ?></a></li>
                         <?php endfor; ?>
                         <li class="page-item <?php if($page == $total_pages) echo 'disabled'; ?>">
-                            <a class="page-link" href="?page=<?php echo $page + 1; ?><?php if(!empty($search)) echo '&search=' . htmlspecialchars($search); ?><?php if(!empty($category)) echo '&category=' . htmlspecialchars($category); ?>">Sonraki</a>
+                            <a class="page-link" href="<?php echo $page == $total_pages ? '#' : build_page_link($page + 1, $base_query_params); ?>" aria-disabled="<?php echo $page == $total_pages ? 'true' : 'false'; ?>">Sonraki</a>
                         </li>
                     </ul>
                 </nav>

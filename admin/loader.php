@@ -4,10 +4,7 @@
  * Bu dosya config.php öncesinde socket ayarını yapıyor
  */
 
-// Mac XAMPP için socket ayarı
-if (PHP_OS_FAMILY === 'Darwin') {
-    ini_set('mysqli.default_socket', '/Applications/XAMPP/xamppfiles/var/mysql/mysql.sock');
-}
+// Mac XAMPP kullanıyorsanız socket ayarı config.php'de yapılıyor
 
 // Config'i yükle
 require_once __DIR__ . '/config/config.php';

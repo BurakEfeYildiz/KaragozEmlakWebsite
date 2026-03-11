@@ -1,9 +1,12 @@
 <?php
-// Veritabanı Bilgileri
-$servername = "localhost"; // Genellikle "localhost"
-$username = "root"; // Veritabanı kullanıcı adı
-$password = ""; // Veritabanı parolası
-$dbname = "robolznp_karagoz"; // Veritabanı adı
+// Yerel ayarlar varsa config.local.php'den al
+if (file_exists(__DIR__ . '/../config.local.php')) {
+    require_once __DIR__ . '/../config.local.php';
+}
+$servername = "localhost";
+$username = defined('DB_USER') ? DB_USER : 'root';
+$password = defined('DB_PASS') ? DB_PASS : '';
+$dbname = "robolznp_karagoz";
 
 // Bağlantı Oluştur
 $conn = new mysqli($servername, $username, $password, $dbname);

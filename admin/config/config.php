@@ -3,20 +3,32 @@
  * Admin Paneli Konfigürasyon Dosyası
  */
 
-// Temel ayarlar
-define('ADMIN_URL', 'http://localhost/karagoz/admin/');
-define('PROJECT_URL', 'http://localhost/karagoz/');
-define('SITE_URL', 'http://localhost/karagoz/');
+// Temel ayarlar (PHP yerleşik sunucu: php -S localhost:8000)
+$local_base = 'http://localhost:9000';
+define('ADMIN_URL', $local_base . '/admin/');
+define('PROJECT_URL', $local_base . '/');
+define('SITE_URL', $local_base . '/');
 define('PROJECT_ROOT', dirname(dirname(dirname(__FILE__))) . '/');
 define('ADMIN_ROOT', dirname(dirname(__FILE__)) . '/');
 
 // Veritabanı ayarları
-// Mac XAMPP için socket ayarı
-ini_set('mysqli.default_socket', '/Applications/XAMPP/xamppfiles/var/mysql/mysql.sock');
+// Mac XAMPP kullanıyorsanız socket otomatik ayarlanır (yoksa varsayılan socket kullanılır)
+$xampp_socket = '/Applications/XAMPP/xamppfiles/var/mysql/mysql.sock';
+if (PHP_OS_FAMILY === 'Darwin' && file_exists($xampp_socket)) {
+    ini_set('mysqli.default_socket', $xampp_socket);
+}
 
+// Veritabanı: config.local.php'de DB_USER ve DB_PASS tanımlıysa oradan kullanılır
+if (file_exists(__DIR__ . '/../../config.local.php')) {
+    require_once __DIR__ . '/../../config.local.php';
+}
 define('DB_HOST', 'localhost');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+if (!defined('DB_USER')) {
+    define('DB_USER', 'root');
+}
+if (!defined('DB_PASS')) {
+    define('DB_PASS', '');
+}
 define('DB_NAME', 'robolznp_karagoz');
 
 // Session (session_start() den sonra çağırılmalı)

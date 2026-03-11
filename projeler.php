@@ -11,9 +11,6 @@ $current_page = "projects";
 // Header'ı dahil et
 require_once 'includes/header.php';
 
-// Veritabanı bağlantısı (includes/db.php)
-require_once 'includes/db.php';
-
 // Projeleri veritabanından çek (admin panel yapısı ile uyumlu)
 $sql = "SELECT p.*, c.name as category_name, c.id as category_id
         FROM projects p
@@ -73,10 +70,12 @@ if ($category_result->num_rows > 0) {
             </div>
         </div>
 
-        <!-- Arama Kutusu -->
-        <div class="input-group mb-3">
-            <input type="text" class="form-control" placeholder="Projelerde ara..." id="project-search-input">
-            <button class="btn btn-primary" type="button" id="project-search-button">Ara</button>
+        <div class="project-search-panel mx-auto">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-0 text-primary"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control border-0" placeholder="Projelerde ara..." id="project-search-input" aria-label="Projelerde ara">
+                <button class="btn btn-primary px-4" type="button" id="project-search-button">Ara</button>
+            </div>
         </div>
     </div>
 </section>
@@ -89,26 +88,27 @@ if ($category_result->num_rows > 0) {
             if ($result->num_rows > 0) {
                 while($row = $result->fetch_assoc()) {
                     // Resim yolu (assets/img/projects/ klasöründen)
-                    $image_path = !empty($row["image"]) ? 'assets/img/projects/' . htmlspecialchars($row["image"]) : 'assets/img/placeholder.jpg';
+                    $image_path = !empty($row["image"]) ? 'assets/img/projects/' . htmlspecialchars($row["image"]) : 'assets/img/placeholder.svg';
                     
                     // Kategori slug'ı oluştur (ID'den)
                     $category_class = !empty($row["category_id"]) ? 'cat-' . $row["category_id"] : 'uncategorized';
                     
                     echo '<div class="col-lg-4 col-md-6 project-item ' . $category_class . '" data-category="' . ($row["category_id"] ?? '') . '" data-title="' . htmlspecialchars($row["title"]) . '">';
-                    echo '<div class="project-card h-100">';
+                    $detail_url = 'proje-detay.php?id=' . (int) $row["id"];
+                    echo '<div class="project-card h-100" data-href="' . htmlspecialchars($detail_url) . '" tabindex="0" role="link" aria-label="' . htmlspecialchars($row["title"]) . ' detay sayfası">';
                     echo '<div class="project-img">';
                     echo '<img src="' . $image_path . '" alt="' . htmlspecialchars($row["title"]) . '" class="img-fluid lazyload">';
-                    echo '<div class="project-overlay">';
-                    echo '<div class="project-overlay-content">';
-                    echo '<h3 class="fs-5 fw-bold text-white mb-2">' . htmlspecialchars($row["title"]) . '</h3>';
-                    echo '<span class="badge bg-primary mb-3">' . htmlspecialchars($row["category_name"] ?? 'N/A') . '</span>';
-                    echo '<a href="proje-detay.php?id=' . htmlspecialchars($row["id"]) . '" class="btn btn-light btn-sm">Detaylı İncele</a>';
-                    echo '</div>';
-                    echo '</div>';
                     echo '</div>';
                     echo '<div class="project-content p-3">';
+                    echo '<div class="project-meta-row mb-3">';
+                    echo '<span class="badge bg-primary project-meta-badge">' . htmlspecialchars($row["category_name"] ?? 'N/A') . '</span>';
+                    echo '<a href="' . htmlspecialchars($detail_url) . '" class="btn btn-light btn-sm project-meta-btn">Detaylı İncele</a>';
+                    echo '</div>';
                     echo '<h4 class="fs-5 fw-bold mb-2">' . htmlspecialchars($row["title"]) . '</h4>';
-                    echo '<p class="text-muted mb-0">' . htmlspecialchars(substr($row["description"] ?? '', 0, 100)) . '...</p>';
+                    $project_excerpt_src = (string) ($row["short_description"] ?? $row["description"] ?? '');
+                    $project_excerpt_src = strip_tags($project_excerpt_src);
+                    $project_excerpt = function_exists('mb_substr') ? mb_substr($project_excerpt_src, 0, 95) : substr($project_excerpt_src, 0, 95);
+                    echo '<p class="text-muted mb-0">' . htmlspecialchars($project_excerpt) . '...</p>';
                     echo '</div>';
                     echo '</div>';
                     echo '</div>';
@@ -117,6 +117,13 @@ if ($category_result->num_rows > 0) {
                 echo "<p class='text-center'>Henüz proje eklenmedi.</p>";
             }
             ?>
+        </div>
+        <div id="project-empty-state" class="project-empty-state d-none">
+            <div class="project-empty-state-box">
+                <i class="fas fa-folder-open"></i>
+                <h3>Sonuç bulunamadı</h3>
+                <p>Arama kelimenizi veya kategori seçiminizi değiştirerek tekrar deneyin.</p>
+            </div>
         </div>
     </div>
 </section>
@@ -141,7 +148,6 @@ if ($category_result->num_rows > 0) {
 require_once 'includes/footer.php';
 ?>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lazyload@2.0.0-rc.2/lazyload.js"></script>
 
 <script>
@@ -154,34 +160,42 @@ document.addEventListener("DOMContentLoaded", function() {
     // Proje Filtreleme
     const filterButtons = document.querySelectorAll('.project-filter-btn');
     const projectItems = document.querySelectorAll('.project-item');
+    const emptyState = document.getElementById('project-empty-state');
+    let currentFilter = 'all';
 
     filterButtons.forEach(button => {
         button.addEventListener('click', () => {
-            const filter = button.dataset.filter;
+            currentFilter = button.dataset.filter;
 
             // Aktif butonu güncelle
             filterButtons.forEach(btn => btn.classList.remove('active'));
             button.classList.add('active');
 
-            projectItems.forEach(item => {
-                if (filter === 'all' || item.classList.contains(filter)) {
-                    item.style.display = 'block';
-                } else {
-                    item.style.display = 'none';
-                }
-            });
-
             // LazyLoad'i güncelle (filtreleme sonrası yeni görseller yüklenebilir)
-            lazyLoadInstance.update();
-
             // Arama kutusunu temizle (filtreleme sonrası aramayı sıfırla)
             document.getElementById('project-search-input').value = '';
+            applyProjectVisibility();
         });
     });
 
     // Proje Arama
     const searchInput = document.getElementById('project-search-input');
     const searchButton = document.getElementById('project-search-button');
+    const projectCards = document.querySelectorAll('.project-card[data-href]');
+
+    projectCards.forEach(card => {
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', (event) => {
+            if (event.target.closest('a, button, input, textarea, select, label')) return;
+            window.location.href = card.dataset.href;
+        });
+        card.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                window.location.href = card.dataset.href;
+            }
+        });
+    });
 
     searchButton.addEventListener('click', () => {
         performSearch();
@@ -194,20 +208,26 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 
     function performSearch() {
-        const searchTerm = searchInput.value.toLowerCase();
+        applyProjectVisibility(searchInput.value.toLowerCase());
+    }
 
+    function applyProjectVisibility(searchTerm = '') {
+        let visibleCount = 0;
         projectItems.forEach(item => {
             const title = item.dataset.title ? item.dataset.title.toLowerCase() : ''; // Başlık data'sından al
             const description = item.querySelector('.project-content p') ? item.querySelector('.project-content p').textContent.toLowerCase() : '';
+            const matchesFilter = currentFilter === 'all' || item.classList.contains(currentFilter);
+            const matchesSearch = title.includes(searchTerm) || description.includes(searchTerm);
 
-            if (title.includes(searchTerm) || description.includes(searchTerm)) {
+            if (matchesFilter && matchesSearch) {
                 item.style.display = 'block';
+                visibleCount += 1;
             } else {
                 item.style.display = 'none';
             }
         });
 
-        // LazyLoad'i güncelle (arama sonrası yeni görseller yüklenebilir)
+        emptyState.classList.toggle('d-none', visibleCount > 0);
         lazyLoadInstance.update();
     }
 });

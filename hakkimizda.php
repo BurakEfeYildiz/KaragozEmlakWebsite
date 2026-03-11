@@ -11,9 +11,6 @@ $current_page = "about";
 // Header'ı dahil et
 require_once 'includes/header.php';
 
-// Veritabanı bağlantısı (includes/db.php)
-require_once 'includes/db.php';
-
 // Ekip üyelerini veritabanından çek
 $team_sql = "SELECT * FROM team_members ORDER BY position ASC";
 $team_result = $conn->query($team_sql);
@@ -55,8 +52,7 @@ $team_result = $conn->query($team_sql);
                         <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">BİZ KİMİZ?</span>
                     </div>
                     <h2 class="display-5 fw-bold mb-4">İzmir'in Güvenilir Emlak ve Dekorasyon Firması</h2>
-                    <p class="lead text-muted mb-3">Karagöz Emlak & Dekorasyon olarak İzmir ve çevresinde <strong class="text-primary">15 yılı aşkın</strong> süredir hizmet vermekteyiz.</p>
-                    <p class="text-muted mb-4">Müşteri memnuniyetini ön planda tutarak, her projede kalite ve güveni temsil ediyoruz. Emlak danışmanlığı ve dekorasyon hizmetlerimizi bir araya getirerek, müşterilerimize kapsamlı çözümler sunuyoruz. Profesyonel ekibimizle, modern yaklaşımlarla her zaman en iyisini hedefliyoruz.</p>
+                    <p class="lead text-muted mb-4">Karagöz Emlak & Dekorasyon; tadilat, dekorasyon, inşaat ve gayrimenkul alanlarında faaliyet gösteren, müşteri memnuniyetini esas alan bir hizmet firmasıdır. Her projede kalite, güven ve sürdürülebilir çözümleri ön planda tutarız.</p>
 
                     <div class="row stats g-4 mb-4">
                         <div class="col-sm-4 col-6">
@@ -134,7 +130,7 @@ $team_result = $conn->query($team_sql);
             <div class="col-lg-6 order-lg-2 mb-4 mb-lg-0">
                 <div class="why-choose-content ps-lg-4">
                     <div class="mb-3">
-                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">NEDEN BİZİ SEÇMELİSİNİZ?</span>
+                        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">NEDEN KARAGÖZ EMLAK & DEKORASYON?</span>
                     </div>
                     <h2 class="display-5 fw-bold mb-4">Fark Yaratan Hizmet Anlayışımız</h2>
                     <p class="lead text-muted mb-4">Karagöz Emlak & Dekorasyon olarak, müşterilerimize sunduğumuz hizmetlerde fark yaratıyoruz. İşte bizi tercih etmeniz için sebepler:</p>
@@ -145,8 +141,8 @@ $team_result = $conn->query($team_sql);
                                 <img src="assets/img/icons/check.svg" alt="Check Icon" width="32" height="32">
                             </div>
                             <div class="feature-content">
-                                <h4 class="fs-5 fw-bold mb-2">Uzman Kadro</h4>
-                                <p class="text-muted mb-0">Alanında uzman, deneyimli ve profesyonel bir ekip ile çalışıyoruz. Tüm ekibimiz düzenli olarak sektördeki yenilikler hakkında eğitimler alarak kendini geliştirmektedir.</p>
+                                <h4 class="fs-5 fw-bold mb-2">Tek elden A’dan Z’ye hizmet</h4>
+                                <p class="text-muted mb-0">Emlak danışmanlığından dekorasyona, tadilattan inşaata kadar tüm ihtiyaçlarınızı tek elden karşılıyoruz. Sürecin her aşamasında yanınızdayız.</p>
                             </div>
                         </div>
                         <div class="feature-item d-flex mb-4 align-items-center">
@@ -154,8 +150,8 @@ $team_result = $conn->query($team_sql);
                                 <img src="assets/img/icons/check.svg" alt="Check Icon" width="32" height="32">
                             </div>
                             <div class="feature-content">
-                                <h4 class="fs-5 fw-bold mb-2">Kişiye Özel Çözümler</h4>
-                                <p class="text-muted mb-0">Her müşterimizin ihtiyaçları ve beklentileri farklıdır. Bu nedenle, standardize edilmiş hizmetler yerine, kişiye özel çözümler sunuyoruz.</p>
+                                <h4 class="fs-5 fw-bold mb-2">Zamanında teslim garantisi</h4>
+                                <p class="text-muted mb-0">Projelerinizi belirlenen süre içinde tamamlama garantisi veriyoruz. Zamanında teslim, müşteri memnuniyetimizin temel taşlarından biridir.</p>
                             </div>
                         </div>
                         <div class="feature-item d-flex mb-4 align-items-center">
@@ -163,8 +159,17 @@ $team_result = $conn->query($team_sql);
                                 <img src="assets/img/icons/check.svg" alt="Check Icon" width="32" height="32">
                             </div>
                             <div class="feature-content">
-                                <h4 class="fs-5 fw-bold mb-2">Şeffaf İletişim</h4>
-                                <p class="text-muted mb-0">Müşterilerimize karşı her zaman dürüst ve şeffaf bir iletişim politikası izliyoruz. Sürecin her aşamasında bilgilendirme yaparak güven ortamı oluşturuyoruz.</p>
+                                <h4 class="fs-5 fw-bold mb-2">Kaliteli malzeme ve temiz işçilik</h4>
+                                <p class="text-muted mb-0">En kaliteli malzemeleri kullanıyor, titiz ve profesyonel işçilikle projelerinizi hayata geçiriyoruz. Her detayda mükemmellik hedefliyoruz.</p>
+                            </div>
+                        </div>
+                        <div class="feature-item d-flex mb-4 align-items-center">
+                            <div class="feature-icon me-3">
+                                <img src="assets/img/icons/check.svg" alt="Check Icon" width="32" height="32">
+                            </div>
+                            <div class="feature-content">
+                                <h4 class="fs-5 fw-bold mb-2">Şeffaf fiyatlandırma</h4>
+                                <p class="text-muted mb-0">Tüm fiyatlandırmalarımız şeffaf ve önceden belirlenmiştir. Gizli maliyet yoktur. Size en uygun çözümü sunmak için detaylı teklif hazırlıyoruz.</p>
                             </div>
                         </div>
                         <div class="feature-item d-flex align-items-center">
@@ -172,8 +177,8 @@ $team_result = $conn->query($team_sql);
                                 <img src="assets/img/icons/check.svg" alt="Check Icon" width="32" height="32">
                             </div>
                             <div class="feature-content">
-                                <h4 class="fs-5 fw-bold mb-2">Kalite Standartları</h4>
-                                <p class="text-muted mb-0">Hizmetlerimizde ve kullandığımız malzemelerde en yüksek kalite standartlarını garanti ediyoruz. Kaliteden ödün vermiyoruz.</p>
+                                <h4 class="fs-5 fw-bold mb-2">Satış sonrası destek</h4>
+                                <p class="text-muted mb-0">Hizmetlerimiz teslimattan sonra bitmez. Satış sonrası destek ve bakım hizmetlerimizle her zaman yanınızdayız.</p>
                             </div>
                         </div>
                     </div>
@@ -183,6 +188,40 @@ $team_result = $conn->query($team_sql);
                 <div class="why-choose-img position-relative">
                     <img src="assets/img/about/why-choose-us.jpg" alt="Neden Bizi Seçmelisiniz" class="img-fluid rounded shadow">
 
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Certificates Section -->
+<section class="certificates-section py-5 py-md-6 bg-light">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <div class="mb-3">
+                <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2">BELGELERİMİZ</span>
+            </div>
+            <h2 class="display-5 fw-bold mb-3">Güvenilir Hizmet Belgeleri</h2>
+            <p class="lead text-muted mb-0">Karagöz Emlak & Dekorasyon olarak hizmet kalitemizi belgeleyen platform üyelik ve başarı rozetlerimizi şeffaf şekilde paylaşıyoruz.</p>
+        </div>
+
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="certificate-card h-100">
+                    <img src="assets/img/about/armut-hizmet-belgesi.jpg" alt="Armut 2026 Hizmet Veren Belgesi" class="img-fluid">
+                    <div class="certificate-content">
+                        <h3 class="fs-5 fw-bold mb-1">Armut 2026 Hizmet Veren Belgesi</h3>
+                        <p class="text-muted mb-0">Hizmet puanı ve müşteri memnuniyeti odaklı değerlendirme belgesi.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-5">
+                <div class="certificate-card h-100">
+                    <img src="assets/img/about/armut-uyelik-badgesi.jpg" alt="Armut.com Üyelik Rozeti 2026" class="img-fluid">
+                    <div class="certificate-content">
+                        <h3 class="fs-5 fw-bold mb-1">Armut.com Üyelik Rozeti 2026</h3>
+                        <p class="text-muted mb-0">Platform üyeliğimizi ve aktif hizmet sağlayıcı profilimizi gösterir.</p>
+                    </div>
                 </div>
             </div>
         </div>

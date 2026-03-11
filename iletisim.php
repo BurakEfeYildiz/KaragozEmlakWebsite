@@ -11,12 +11,9 @@ $current_page = "contact";
 // Header'ı dahil et
 require_once 'includes/header.php';
 
-// Veritabanı bağlantısı (includes/db.php)
-require_once 'includes/db.php';
-
-// Site bilgilerini veritabanından çek
-$site_info_result = $conn->query("SELECT * FROM site_info LIMIT 1");
-$site_info = $site_info_result && $site_info_result->num_rows > 0 ? $site_info_result->fetch_assoc() : null;
+if (!isset($site_info) || !is_array($site_info)) {
+    $site_info = [];
+}
 
 // Form gönderimi kontrolü
 $success_message = "";
@@ -32,11 +29,11 @@ $form_data = array(
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // Form verilerini al
-    $form_data['name'] = htmlspecialchars(trim($_POST["name"]));
-    $form_data['email'] = htmlspecialchars(trim($_POST["email"]));
-    $form_data['phone'] = htmlspecialchars(trim($_POST["phone"]));
-    $form_data['subject'] = htmlspecialchars(trim($_POST["subject"]));
-    $form_data['message'] = htmlspecialchars(trim($_POST["message"]));
+    $form_data['name'] = trim((string) ($_POST["name"] ?? ''));
+    $form_data['email'] = trim((string) ($_POST["email"] ?? ''));
+    $form_data['phone'] = trim((string) ($_POST["phone"] ?? ''));
+    $form_data['subject'] = trim((string) ($_POST["subject"] ?? ''));
+    $form_data['message'] = trim((string) ($_POST["message"] ?? ''));
     $form_data['privacy'] = isset($_POST["privacy"]);
 
     // Verileri doğrula
@@ -45,6 +42,17 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } else if (!filter_var($form_data['email'], FILTER_VALIDATE_EMAIL)) {
         $error_message = "Lütfen geçerli bir e-posta adresi girin.";
     } else {
+        // Mesajı önce veritabanına kaydet
+        $insert_stmt = $conn->prepare("INSERT INTO contact_messages (name, email, phone, subject, message) VALUES (?, ?, ?, ?, ?)");
+        $insert_stmt->bind_param("sssss", $form_data['name'], $form_data['email'], $form_data['phone'], $form_data['subject'], $form_data['message']);
+        $saved = $insert_stmt->execute();
+
+        if (!$saved) {
+            $error_message = "Mesajınız kaydedilemedi. Lütfen tekrar deneyin.";
+        }
+    }
+
+    if (empty($error_message)) {
         // Form verilerini e-posta ile gönder
         $to = $site_info['email_primary'] ?? "info@karagozemlak.com";
         $email_subject = "Web Sitesi İletişim Formu: " . $form_data['subject'];
@@ -57,22 +65,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $headers = "From: " . $form_data['email'] . "\r\n";
         $headers .= "Reply-To: " . $form_data['email'] . "\r\n";
 
-        if (mail($to, $email_subject, $email_body, $headers)) {
-            $success_message = "Mesajınız başarıyla gönderildi. En kısa sürede sizinle iletişime geçeceğiz.";
+        $mail_sent = @mail($to, $email_subject, $email_body, $headers);
+        $success_message = $mail_sent
+            ? "Mesajınız başarıyla gönderildi. En kısa sürede sizinle iletişime geçeceğiz."
+            : "Mesajınız alındı. E-posta bildirimi gönderilemedi ancak talebiniz kaydedildi.";
 
-            // Form verilerini temizle
-            $form_data = array(
-                'name' => '',
-                'email' => '',
-                'phone' => '',
-                'subject' => '',
-                'message' => '',
-                'privacy' => false
-            );
-        } else {
-            $error_message = "Mesajınız gönderilirken bir hata oluştu. Lütfen tekrar deneyin.";
-        }
+        // Form verilerini temizle
+        $form_data = array(
+            'name' => '',
+            'email' => '',
+            'phone' => '',
+            'subject' => '',
+            'message' => '',
+            'privacy' => false
+        );
     }
+}
+
+$newsletter_status = isset($_GET['newsletter']) ? (string) $_GET['newsletter'] : '';
+$newsletter_message = '';
+$newsletter_alert_class = '';
+if ($newsletter_status === 'success') {
+    $newsletter_message = 'Bültene başarıyla abone oldunuz.';
+    $newsletter_alert_class = 'alert-success';
+} elseif ($newsletter_status === 'exists') {
+    $newsletter_message = 'Bu e-posta adresi zaten kayıtlı.';
+    $newsletter_alert_class = 'alert-info';
 }
 
 ?>
@@ -186,6 +204,72 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     </div>
 </section>
 
+<!-- Contact Form Section -->
+<section class="contact-form-section py-5 bg-light">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4 p-md-5">
+                        <div class="section-header text-center mb-4">
+                            <h6 class="text-primary fw-bold">MESAJ BIRAKIN</h6>
+                            <h2 class="display-6 fw-bold">Size En Kısa Sürede Dönelim</h2>
+                        </div>
+
+                        <?php if (!empty($success_message)): ?>
+                            <div class="alert alert-success" role="alert">
+                                <?php echo htmlspecialchars($success_message); ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($error_message)): ?>
+                            <div class="alert alert-danger" role="alert">
+                                <?php echo htmlspecialchars($error_message); ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <form action="iletisim.php" method="POST" novalidate>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="name">Ad Soyad</label>
+                                    <input type="text" class="form-control" id="name" name="name" value="<?php echo htmlspecialchars($form_data['name']); ?>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="email">E-posta</label>
+                                    <input type="email" class="form-control" id="email" name="email" value="<?php echo htmlspecialchars($form_data['email']); ?>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="phone">Telefon</label>
+                                    <input type="text" class="form-control" id="phone" name="phone" value="<?php echo htmlspecialchars($form_data['phone']); ?>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="subject">Konu</label>
+                                    <input type="text" class="form-control" id="subject" name="subject" value="<?php echo htmlspecialchars($form_data['subject']); ?>" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="message">Mesaj</label>
+                                    <textarea class="form-control" id="message" name="message" rows="5" required><?php echo htmlspecialchars($form_data['message']); ?></textarea>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="1" id="privacy" name="privacy" <?php echo $form_data['privacy'] ? 'checked' : ''; ?> required>
+                                        <label class="form-check-label" for="privacy">
+                                            Gizlilik politikasını okudum, kabul ediyorum.
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12 d-grid d-md-flex justify-content-md-end">
+                                    <button type="submit" class="btn btn-primary px-4">Mesaj Gönder</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 
 <!-- FAQ Section -->
 <section class="faq-section py-5 py-md-6">
@@ -282,6 +366,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 <div class="newsletter-content text-center">
                     <h3 class="fs-4 fw-bold mb-3">Haber Bültenimize Abone Olun</h3>
                     <p class="text-muted mb-4">Emlak piyasasındaki son gelişmeler, dekorasyon trendleri ve özel fırsatlardan haberdar olmak için bültenimize abone olun.</p>
+
+                    <?php if (!empty($newsletter_message)): ?>
+                        <div class="alert <?php echo htmlspecialchars($newsletter_alert_class); ?>" role="alert">
+                            <?php echo htmlspecialchars($newsletter_message); ?>
+                        </div>
+                    <?php endif; ?>
 
                     <form action="newsletter-subscribe.php" method="post" class="newsletter-form">
                         <div class="input-group">

@@ -11,9 +11,6 @@ $current_page = "properties";
 // Header'ı dahil et
 require_once 'includes/header.php';
 
-// Veritabanı bağlantısı (includes/db.php)
-require_once 'includes/db.php';
-
 // Menu aktif sınıfı için sayfa değişkenini koru
 $page_header = "properties";
 
@@ -118,7 +115,9 @@ $total_results = $total_row['total'];
 
 // Sayfalama için gerekli değişkenler
 $results_per_page = 9;
-$page_num = isset($_GET['page']) && is_numeric($_GET['page']) ? intval($_GET['page']) : 1;
+$page_num = isset($_GET['page']) && is_numeric($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+$total_pages = max(1, (int) ceil($total_results / $results_per_page));
+$page_num = max(1, min($page_num, $total_pages));
 $start_index = ($page_num - 1) * $results_per_page;
 
 // Sayfalama için LIMIT ifadesini ekle
@@ -136,9 +135,6 @@ if (!empty($params_with_limit)) {
 }
 $stmt->execute();
 $result = $stmt->get_result();
-
-// Toplam sayfa sayısını hesapla
-$total_pages = ceil($total_results / $results_per_page);
 
 // Filtre butonları için benzersiz statüleri al
 $status_sql = "SELECT DISTINCT status FROM properties WHERE status IS NOT NULL AND status != ''";
@@ -294,7 +290,7 @@ if (!empty($city_id)) {
                         $property_image = htmlspecialchars($row["image"]);
                     } else {
                         // Fallback: placeholder
-                        $property_image = 'assets/img/placeholder.jpg';
+                        $property_image = 'assets/img/placeholder.svg';
                     }
                     
                     echo '<img src="'. htmlspecialchars($property_image) .'" alt="'. htmlspecialchars($row["title"]) .'" class="img-fluid" style="height: 250px; object-fit: cover;">';
@@ -350,13 +346,13 @@ if (!empty($city_id)) {
                 <nav aria-label="Page navigation">
                     <ul class="pagination justify-content-center">
                         <li class="page-item <?php if($page_num == 1) echo 'disabled'; ?>">
-                            <a class="page-link" href="?page=<?php echo $page_num - 1; ?><?php echo buildQueryString(); ?>" tabindex="-1" aria-disabled="true">Önceki</a>
+                            <a class="page-link" href="<?php echo $page_num == 1 ? '#' : '?page=' . ($page_num - 1) . buildQueryString(); ?>" tabindex="-1" aria-disabled="<?php echo $page_num == 1 ? 'true' : 'false'; ?>">Önceki</a>
                         </li>
                         <?php for ($i = 1; $i <= $total_pages; $i++): ?>
                             <li class="page-item <?php if($i == $page_num) echo 'active'; ?>"><a class="page-link" href="?page=<?php echo $i; ?><?php echo buildQueryString(); ?>"><?php echo $i; ?></a></li>
                         <?php endfor; ?>
                         <li class="page-item <?php if($page_num == $total_pages) echo 'disabled'; ?>">
-                            <a class="page-link" href="?page=<?php echo $page_num + 1; ?><?php echo buildQueryString(); ?>">Sonraki</a>
+                            <a class="page-link" href="<?php echo $page_num == $total_pages ? '#' : '?page=' . ($page_num + 1) . buildQueryString(); ?>" aria-disabled="<?php echo $page_num == $total_pages ? 'true' : 'false'; ?>">Sonraki</a>
                         </li>
                     </ul>
                 </nav>
@@ -454,7 +450,7 @@ function updateDistricts() {
     districtRow.style.display = 'flex';
     
     // AJAX ile ilçeleri getir
-    fetch('<?php echo PROJECT_URL ?? '/'; ?>assets/js/get_districts.php?city_id=' + citySelect.value)
+    fetch('assets/js/get_districts.php?city_id=' + citySelect.value)
         .then(response => response.json())
         .then(data => {
             let html = '<option value="">Tüm İlçeler</option>';
