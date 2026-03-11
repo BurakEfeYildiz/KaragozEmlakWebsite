@@ -1,2 +1,4 @@
 # Yerel ayarlar (MySQL şifresi burada — repoya gitmesin)
 config.local.php
+.DS_Store
+**/.DS_Store
